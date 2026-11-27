@@ -669,3 +669,39 @@ a:hover .arrow, button:hover .arrow { transform: translateX(5px); }
 
 /* tilted bands are wider than the viewport by design; never let them cause sideways scroll */
 html { overflow-x: clip; }
+
+/* ===================================================== IN THE NEWS (TO.press)
+   A broadcast feature: framed "screen" with a live bug + lower third, quotes beside it. */
+.press { position: relative; background: var(--ink); color: var(--bone); padding-block: clamp(96px, 12vw, 180px); overflow: hidden; }
+.press .kicker .num { display: inline-flex; align-items: center; }
+.press__grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 88px); align-items: center; margin-top: clamp(28px, 4vw, 56px); }
+.press__screen { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: var(--ink-2);
+  box-shadow: 0 0 0 1px rgba(239,235,227,.12), 0 40px 120px -40px rgba(255,79,26,.35); isolation: isolate; text-align: left; width: 100%; }
+.press__screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 40%; }
+.press__shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.85) 100%); }
+.press__bug { position: absolute; top: 16px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+  background: rgba(10,10,10,.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.press__lower { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: grid; gap: 8px; padding: clamp(18px, 2.4vw, 28px);
+  border-left: 4px solid var(--ember); background: linear-gradient(90deg, rgba(10,10,10,.82), rgba(10,10,10,.35)); }
+.press__lower b { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.3vw, 34px); line-height: .98; max-width: 22ch; }
+.press__lower .mono { color: var(--ember); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.press__play { position: absolute; top: 40%; left: 50%; z-index: 2; width: clamp(84px, 8vw, 116px); aspect-ratio: 1; margin: calc(clamp(84px, 8vw, 116px) / -2) 0 0 calc(clamp(84px, 8vw, 116px) / -2);
+  border-radius: 50%; background: var(--ember); display: grid; place-items: center; transition: transform .5s var(--ease); }
+.press__play .tri { width: 0; height: 0; border-left: 22px solid var(--ink); border-top: 14px solid transparent; border-bottom: 14px solid transparent; margin-left: 6px; }
+.press__screen:hover .press__play, .press__screen:focus-visible .press__play { transform: scale(1.1); }
+.press__head { font-size: clamp(46px, 6vw, 104px); margin: 0 0 clamp(24px, 3vw, 40px); }
+.press__head .serif { display: block; }
+.press__quote { margin: 0 0 clamp(24px, 3vw, 36px); padding-left: 20px; border-left: 2px solid var(--ember); }
+.press__quote p { margin: 0 0 12px; font-family: var(--f-serif); font-style: italic; font-size: clamp(24px, 2.4vw, 36px); line-height: 1.15; }
+.press__quote cite { font-style: normal; color: var(--ash); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.press__pull { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; padding-block: 22px; border-block: 1px solid var(--line); margin-bottom: clamp(24px, 3vw, 36px); }
+.press__pull figure { margin: 0; }
+.press__pull p { margin: 0 0 10px; font-size: 16px; color: rgba(239,235,227,.85); }
+.press__pull figcaption { color: var(--ash); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+.press__foot { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+.press__credit { margin: 22px 0 0; color: var(--ash); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 900px) {
+  .press__grid { grid-template-columns: 1fr; }
+  .press__screen { aspect-ratio: 4 / 5; max-height: 78svh; }
+  .press__pull { grid-template-columns: 1fr; }
+}

@@ -533,6 +533,7 @@
 
     bands();
     manifesto();
+    press();
     if (TO.motion.manifesto) $('.manifesto__media').insertAdjacentHTML('beforeend', `<video src="${TO.motion.manifesto}" autoplay muted loop playsinline></video>`);
 
     // selected work bento
@@ -551,6 +552,45 @@
     counters();
     phones();
     studioPan();
+  }
+
+  /* ---------------- In the news: a broadcast feature (TO.press) */
+  function press() {
+    const sec = $('#press'), P = TO.press;
+    if (!sec || !P) return;
+    const playable = P.video && P.video.vimeo;
+    const [h1, ...h2] = P.headline.split(' to ');
+    const watch = playable
+      ? `<button class="press__screen media" data-press-play data-cursor="Play" aria-label="Play the ${esc(P.outlet)} segment">`
+      : `<a class="press__screen media" href="${P.url}" target="_blank" rel="noopener" data-cursor="Watch" aria-label="Watch the ${esc(P.outlet)} segment (opens ${esc(P.outlet)})">`;
+    sec.innerHTML = `
+      <div class="wrap">
+        <div class="kicker mono"><span class="num"><i class="dot rec"></i></span><span>In the news</span><hr><span>${esc(P.outlet)} · ${esc(P.date)}</span></div>
+        <div class="press__grid">
+          ${watch}
+            <img src="${P.poster}" alt="Alpha Jalloh, founder of Tell Ours Studio, with his camera" loading="lazy">
+            <span class="press__shade"></span>
+            <span class="press__bug mono"><i class="dot rec"></i> ${esc(P.outlet)}</span>
+            <span class="press__lower"><b>${esc(P.segment)}</b><span class="mono">${playable ? 'Watch the segment' : `Watch on ${esc(P.outlet)} ↗`}</span></span>
+            <span class="press__play" aria-hidden="true"><span class="tri"></span></span>
+          ${playable ? '</button>' : '</a>'}
+          <div class="press__copy">
+            <h2 class="big press__head"><span>${esc(h1)}</span> <span class="serif ember">to ${esc(h2.join(' to '))}.</span></h2>
+            <blockquote class="press__quote"><p>“${esc(P.quote)}”</p><cite class="mono">${esc(P.quoteBy)}</cite></blockquote>
+            <div class="press__pull">${P.pull.map(([who, q]) => `<figure><p>“${esc(q)}”</p><figcaption class="mono">${esc(who)}</figcaption></figure>`).join('')}</div>
+            <div class="press__foot">
+              <a class="btn btn--ember" href="${P.url}" target="_blank" rel="noopener">Read the story on ${esc(P.outlet)} <span class="arrow">↗</span></a>
+              <a class="tlink" href="${P.alsoUrl}" target="_blank" rel="noopener">${esc(P.network)} <span class="arrow">↗</span></a>
+            </div>
+            <p class="press__credit mono">Reported by ${esc(P.reporter)} for ${esc(P.outlet)}</p>
+          </div>
+        </div>
+      </div>`;
+    if (playable) $('[data-press-play]', sec).addEventListener('click', () => theater.open({ title: P.segment, vimeo: P.video.vimeo, poster: P.poster, format: P.outlet, year: '2026', synopsis: `${P.headline}. Reported by ${P.reporter}.` }));
+    if (hasGsap && window.ScrollTrigger && !reduced) {
+      gsap.fromTo($('.press__screen img', sec), { scale: 1.12 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
+      gsap.from($$('.press__copy > *', sec), { opacity: 0, y: 24, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 75%' } });
+    }
   }
 
   /* ---------------- shared: marquee bands + read-along manifesto */

@@ -23,6 +23,25 @@ window.TO = {
     closing: null,          // e.g. 'assets/motion/closing-loop.mp4'
   },
 
+  // Featured press (home page, right after the manifesto).
+  // video: leave null to link out to the outlet. If WTNH gives us an embed link or a copy we may
+  // host, set video to { vimeo: { id: '…' } } and the card plays it in the site's theater instead.
+  press: {
+    outlet: 'WTNH News 8', network: 'Also on NewsNation', reporter: 'Brittany Taylor', date: 'November 10, 2026',
+    headline: 'From behind bars to behind the camera',
+    segment: 'From prison to Yale: Connecticut man helps others tell their stories',
+    url: 'https://www.wtnh.com/news/connecticut/new-haven/from-behind-bars-to-behind-the-camera-former-connecticut-prisoner-rewrites-story-while-inspiring-next-generation/',
+    alsoUrl: 'https://www.newsnationnow.com/us-news/northeast/inmate-filmmaker-inspires/',
+    quote: 'Usually, people in our community are just subjects. At Tell Ours, we’re invested in ownership, not just subject.',
+    quoteBy: 'Alpha Jalloh, founder',
+    pull: [
+      ['Ray Boyd, Director of Partnerships & Engagement', 'We throw around the term second chances, but I think it’s a first chance for us to show who we are.'],
+      ['Zelda Roland, founding director, Yale Prison Education Initiative', 'From the beginning, he was someone who struck us as someone who could truly change the world.'],
+    ],
+    poster: 'assets/img/69b30e50-founder-camera.jpg',
+    video: null,
+  },
+
   clients: [
     'Yale University', 'Elm City Freddy Fixer', 'Think for Academia', 'Winning Ways',
     'Next Level Empowerment Program', 'Aftertime', "Full Citizen's Coalition", 'Stop Solitary CT',
