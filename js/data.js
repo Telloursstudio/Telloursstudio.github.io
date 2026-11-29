@@ -32,14 +32,14 @@ window.TO = {
     segment: 'From prison to Yale: Connecticut man helps others tell their stories',
     url: 'https://www.wtnh.com/news/connecticut/new-haven/from-behind-bars-to-behind-the-camera-former-connecticut-prisoner-rewrites-story-while-inspiring-next-generation/',
     alsoUrl: 'https://www.newsnationnow.com/us-news/northeast/inmate-filmmaker-inspires/',
-    quote: 'Usually, people in our community are just subjects. At Tell Ours, we’re invested in ownership, not just subject.',
+    quote: 'Usually, people in our community are just subjects. At Tell Ours Studios, we’re invested in ownership, not just subject.',
     quoteBy: 'Alpha Jalloh, founder',
     pull: [
-      ['Ray Boyd, Director of Partnerships & Engagement', 'We throw around the term second chances, but I think it’s a first chance for us to show who we are.'],
+      ['Ray Boyd, Director of Partnerships & Engagement', 'We throw around the term second chances, but I think it’s a first chance for us to get to show who we are outside of the situations and circumstances that may have transpired in our lives.'],
       ['Zelda Roland, founding director, Yale Prison Education Initiative', 'From the beginning, he was someone who struck us as someone who could truly change the world.'],
     ],
     poster: 'assets/img/69b30e50-founder-camera.jpg',
-    video: null,
+    video: { youtube: 'USJLDWRSnZ4' }, // WTNH News8's official YouTube upload (embedding allowed)
   },
 
   clients: [

@@ -349,7 +349,7 @@
       const pl = $('.theater__player', th);
       pl.style.aspectRatio = it.aspect || '16 / 9';
       pl.style.maxWidth = it.vertical ? 'calc((100svh - 140px) * 9 / 16)' : '';
-      pl.innerHTML = `<iframe src="${Vimeo.src(it.vimeo, { autoplay: true })}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(it.title)}"></iframe>`;
+      pl.innerHTML = `<iframe src="${it.youtube ? `https://www.youtube-nocookie.com/embed/${it.youtube}?autoplay=1&rel=0&playsinline=1&modestbranding=1` : Vimeo.src(it.vimeo, { autoplay: true })}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="${esc(it.title)}"></iframe>`;
       $('[data-t-slate]', th).textContent = `${pad(tIndex + 1)} / ${pad(tList.length)} · Now screening`;
       const credits = (it.credits || []).map(([r, n]) => `<dt>${esc(r)}</dt><dd>${esc(n)}</dd>`).join('');
       const prod = it.production ? Object.entries(it.production).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') : '';
@@ -558,7 +558,7 @@
   function press() {
     const sec = $('#press'), P = TO.press;
     if (!sec || !P) return;
-    const playable = P.video && P.video.vimeo;
+    const playable = P.video && (P.video.vimeo || P.video.youtube);
     const [h1, ...h2] = P.headline.split(' to ');
     const watch = playable
       ? `<button class="press__screen media" data-press-play data-cursor="Play" aria-label="Play the ${esc(P.outlet)} segment">`
@@ -586,7 +586,7 @@
           </div>
         </div>
       </div>`;
-    if (playable) $('[data-press-play]', sec).addEventListener('click', () => theater.open({ title: P.segment, vimeo: P.video.vimeo, poster: P.poster, format: P.outlet, year: '2026', synopsis: `${P.headline}. Reported by ${P.reporter}.` }));
+    if (playable) $('[data-press-play]', sec).addEventListener('click', () => theater.open({ title: P.segment, vimeo: P.video.vimeo, youtube: P.video.youtube, poster: P.poster, format: P.outlet, year: '2026', synopsis: `${P.headline}. Reported by ${P.reporter}.` }));
     if (hasGsap && window.ScrollTrigger && !reduced) {
       gsap.fromTo($('.press__screen img', sec), { scale: 1.12 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
       gsap.from($$('.press__copy > *', sec), { opacity: 0, y: 24, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 75%' } });
