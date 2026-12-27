@@ -21,6 +21,17 @@ Copy one entry in `js/data.js → films`, change `slug`, `title`, `vimeo.id`, `s
 archive and its own film page automatically. Make sure embedding is allowed in Vimeo's privacy
 settings.
 
+### A film from our own file (like Immortality)
+Instead of `vimeo`, give the entry `file: '<slug>'` and it plays in our own player (chapters, 1080p/720p,
+full screen) from media.telloursstudio.com. Add `youtube: '<id>'` for the "Watch on YouTube" link; that
+upload also takes over by itself if our copy can't load. `frames: [[src, alt], …]` fills the stills grid,
+`chapters: [[seconds, name], …]` marks the scrub bar, and `TO.feature` picks the film shown under the
+home page hero.
+
+1. `python3 tools/publish-film.py <slug> <export.mov>` makes the 1080p and 720p web copies and cuts them into 12 MiB parts
+   (Cloudflare takes files up to 25 MiB; `_media/worker.js` joins the parts back into one film). The export is only read, never changed.
+2. Deploy the media Worker (command under *Motion layer*).
+
 ## Preview locally
 ```bash
 python3 -m http.server 4173

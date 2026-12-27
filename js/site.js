@@ -148,6 +148,140 @@
     },
   };
 
+  // The full film with sound: YouTube when the film lives there, Vimeo otherwise.
+  const playerSrc = (it) => (it.youtube
+    ? `https://www.youtube-nocookie.com/embed/${it.youtube}?autoplay=1&rel=0&playsinline=1&modestbranding=1`
+    : Vimeo.src(it.vimeo, { autoplay: true }));
+  const playerFrame = (it) => `<iframe src="${playerSrc(it)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="${esc(it.title)}"></iframe>`;
+  /* ------------------------------------------------------------ the Tell Ours player
+     Plays our own copy of a film (film.file) with the site's controls: chapters on the scrub bar,
+     1080p / 720p, sound, full screen, keyboard. If our copy can't play, it hands over to YouTube/Vimeo. */
+  const clock = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+  const ICON = {
+    play: '<path d="M7 4.5v15l12.5-7.5z"/>', pause: '<path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/>',
+    sound: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    muted: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/>',
+  };
+  const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICON[n]}</svg>`;
+  function mountPlayer(box, it) {
+    if (!it.file) { box.innerHTML = playerFrame(it); return; }
+    const ch = it.chapters || [];
+    const wide = Math.max(screen.width, screen.height) * dpr;
+    let tier = saver || wide < 1700 ? 720 : 1080;
+    box.innerHTML = `
+      <div class="tp is-loading" role="group" aria-label="${esc(it.title)}, film player">
+        <video playsinline preload="auto" poster="${it.poster}"></video>
+        <button class="tp__big" aria-label="Play"><span class="tri"></span></button>
+        <div class="tp__bar">
+          <div class="tp__scrub" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuenow="0" aria-valuetext="0:00">
+            <span class="tp__track"><i class="tp__buf"></i><i class="tp__pos"></i></span><span class="tp__ticks"></span><span class="tp__tip mono" hidden></span>
+          </div>
+          <div class="tp__row mono">
+            <button data-tp="play" aria-label="Play">${icon('play')}</button>
+            <button data-tp="mute" aria-label="Mute">${icon('sound')}</button>
+            <span class="tp__time">0:00 / ${it.runtime || '0:00'}</span>
+            <span class="tp__now"></span>
+            <button data-tp="tier" class="tp__tier" aria-label="Picture quality"></button>
+            <button data-tp="full" aria-label="Full screen">${icon('full')}</button>
+          </div>
+        </div>
+      </div>`;
+    const el = $('.tp', box), v = $('video', el), scrub = $('.tp__scrub', el), tip = $('.tp__tip', el);
+    const btn = (k) => $(`[data-tp="${k}"]`, el);
+    const url = (t) => `${TO.filmBase}${it.file}-${t}.mp4`;
+    const dur = () => (isFinite(v.duration) && v.duration > 0 ? v.duration : 0);
+    const chapterAt = (t) => ch.reduce((a, c) => (t >= c[0] - 0.05 ? c : a), ch[0]);
+    const setTier = (t) => { tier = t; btn('tier').textContent = t + 'p'; };
+    const toggle = () => (v.paused ? v.play().catch(() => {}) : v.pause());
+    const seek = (t) => { v.currentTime = Math.max(0, Math.min(dur() - 0.1, t)); wake(); };
+    let hide, shown = null, dragging = false;
+    function wake() {
+      el.classList.remove('is-idle');
+      clearTimeout(hide);
+      hide = setTimeout(() => { if (!v.paused && !dragging && !el.contains(document.querySelector('.tp :focus-visible'))) el.classList.add('is-idle'); }, 2600);
+    }
+    function paint() {
+      const d = dur(), t = v.currentTime;
+      if (!d) return;
+      $('.tp__pos', el).style.transform = `scaleX(${t / d})`;
+      const b = v.buffered; let end = 0;
+      for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.5 && b.end(i) > end) end = b.end(i);
+      $('.tp__buf', el).style.transform = `scaleX(${end / d})`;
+      $('.tp__time', el).textContent = `${clock(t)} / ${clock(Math.round(d))}`;
+      scrub.setAttribute('aria-valuemax', Math.round(d));
+      scrub.setAttribute('aria-valuenow', Math.round(t));
+      const c = ch.length ? chapterAt(t) : null;
+      scrub.setAttribute('aria-valuetext', clock(t) + (c ? ', ' + c[1] : ''));
+      if (c && c !== shown) { shown = c; $('.tp__now', el).textContent = c[1]; }
+    }
+    function fallback() { // our copy failed: hand over to the public upload
+      if (!it.youtube && !it.vimeo) return;
+      box.innerHTML = playerFrame(it);
+    }
+    v.addEventListener('loadedmetadata', () => {
+      $('.tp__ticks', el).innerHTML = ch.slice(1).map(([t]) => `<i style="left:${(t / dur()) * 100}%"></i>`).join('');
+      paint();
+    });
+    v.addEventListener('timeupdate', paint);
+    v.addEventListener('progress', paint);
+    v.addEventListener('waiting', () => el.classList.add('is-loading'));
+    ['playing', 'canplay', 'seeked'].forEach((e) => v.addEventListener(e, () => el.classList.remove('is-loading')));
+    v.addEventListener('play', () => { el.classList.add('is-playing'); btn('play').innerHTML = icon('pause'); btn('play').setAttribute('aria-label', 'Pause'); wake(); });
+    v.addEventListener('pause', () => { el.classList.remove('is-playing', 'is-idle'); btn('play').innerHTML = icon('play'); btn('play').setAttribute('aria-label', 'Play'); });
+    v.addEventListener('volumechange', () => { const m = v.muted || !v.volume; btn('mute').innerHTML = icon(m ? 'muted' : 'sound'); btn('mute').setAttribute('aria-label', m ? 'Turn sound on' : 'Mute'); });
+    v.addEventListener('error', () => { if (v.error) fallback(); });
+    v.addEventListener('click', () => { if (!fine && !v.paused && el.classList.contains('is-idle')) wake(); else toggle(); });
+    $('.tp__big', el).addEventListener('click', toggle);
+    btn('play').addEventListener('click', toggle);
+    btn('mute').addEventListener('click', () => { v.muted = !v.muted; });
+    btn('tier').addEventListener('click', () => {
+      const t = v.currentTime, on = !v.paused;
+      setTier(tier === 1080 ? 720 : 1080);
+      el.classList.add('is-loading');
+      v.src = url(tier);
+      v.addEventListener('loadedmetadata', () => { v.currentTime = t; if (on) v.play().catch(() => {}); }, { once: true });
+    });
+    btn('full').addEventListener('click', () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iPhone
+    });
+    const at = (e) => { const r = scrub.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    scrub.addEventListener('pointerdown', (e) => { if (!dur()) return; dragging = true; scrub.setPointerCapture(e.pointerId); seek(at(e) * dur()); });
+    scrub.addEventListener('pointermove', (e) => {
+      if (!dur()) return;
+      const p = at(e), t = p * dur(), c = ch.length ? chapterAt(t) : null;
+      tip.hidden = false;
+      tip.textContent = clock(t) + (c ? '  ' + c[1] : '');
+      const w = tip.offsetWidth / 2, W = scrub.clientWidth;
+      tip.style.left = `${Math.max(w, Math.min(W - w, p * W))}px`;
+      if (dragging) seek(t);
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => scrub.addEventListener(n, () => { dragging = false; wake(); }));
+    scrub.addEventListener('pointerleave', () => { tip.hidden = true; });
+    el.addEventListener('pointermove', wake);
+    el.addEventListener('keydown', (e) => { // keep arrows and space inside the player (the theater uses arrows to change films)
+      const k = e.key.toLowerCase();
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (k === 'arrowright' || k === 'arrowleft') seek(v.currentTime + (k === 'arrowright' ? 5 : -5));
+      else if (k === 'k' || (k === ' ' && e.target.tagName !== 'BUTTON')) toggle();
+      else if (k === 'm') btn('mute').click();
+      else if (k === 'f') btn('full').click();
+      else return;
+      e.preventDefault(); e.stopPropagation(); wake();
+    });
+    setTier(tier);
+    v.src = url(tier);
+    v.play().catch(() => el.classList.remove('is-loading')); // blocked autoplay: the big play button is there
+  }
+  const stopPlayer = (box) => { const v = $('.tp video', box); if (v) v.pause(); };
+
+  const youtubeLink = (it) => (it.youtube ? `<a class="tlink" href="https://www.youtube.com/watch?v=${it.youtube}" target="_blank" rel="noopener">Watch on YouTube <span class="arrow">↗</span></a>` : '');
+  const still = (src, alt) => `<button class="media" data-still data-clip data-cursor="View" aria-label="View larger: ${esc(alt)}"><img src="${src}" alt="${esc(alt)}" loading="lazy"></button>`;
+  const framesGrid = (list, title) => `<div class="frames">${list.map(([src, alt]) => still(src, alt || 'Frame from ' + title)).join('')}</div>`;
+
   const ratioOf = (f) => { const [w, h] = (f.aspect || '16 / 9').split('/').map(Number); return w / h; }; // '4 / 3' → 1.333
 
   /* ------------------------------------------------------------ chrome */
@@ -349,7 +483,7 @@
       const pl = $('.theater__player', th);
       pl.style.aspectRatio = it.aspect || '16 / 9';
       pl.style.maxWidth = it.vertical ? 'calc((100svh - 140px) * 9 / 16)' : '';
-      pl.innerHTML = `<iframe src="${it.youtube ? `https://www.youtube-nocookie.com/embed/${it.youtube}?autoplay=1&rel=0&playsinline=1&modestbranding=1` : Vimeo.src(it.vimeo, { autoplay: true })}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="${esc(it.title)}"></iframe>`;
+      mountPlayer(pl, it);
       $('[data-t-slate]', th).textContent = `${pad(tIndex + 1)} / ${pad(tList.length)} · Now screening`;
       const credits = (it.credits || []).map(([r, n]) => `<dt>${esc(r)}</dt><dd>${esc(n)}</dd>`).join('');
       const prod = it.production ? Object.entries(it.production).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') : '';
@@ -357,14 +491,15 @@
         <span class="chip chip--ember">${esc(it.format || 'Behind the scenes')}${it.year ? ' · ' + it.year : ''}</span>
         <h2>${esc(it.title)}</h2>
         ${it.synopsis ? `<p style="margin:0;color:rgba(239,235,227,.8)">${esc(it.synopsis)}</p>` : ''}
+        ${it.slug ? `<div class="theater__links"><a class="tlink" href="film.html?f=${it.slug}">Film page &amp; stills <span class="arrow">→</span></a>${youtubeLink(it)}</div>` : ''}
         ${prod || credits ? `<dl>${prod}${credits}</dl>` : ''}
-        ${it.slug ? `<a class="tlink" href="film.html?f=${it.slug}">Film page &amp; stills <span class="arrow">→</span></a>` : ''}
         ${tList.length > 1 ? `<div class="theater__nav"><button data-t="-1">← Previous</button><button data-t="1">Next →</button></div>` : ''}`;
       $$('[data-t]', th).forEach((b) => b.addEventListener('click', () => { tIndex = (tIndex + +b.dataset.t + tList.length) % tList.length; this.render(); }));
     },
     close() {
       const th = $('#theater');
       th.classList.remove('is-open');
+      stopPlayer($('.theater__player', th));
       setTimeout(() => { $('.theater__player', th).innerHTML = ''; }, 400);
       lenis?.start();
       document.body.style.overflow = '';
@@ -390,6 +525,60 @@
       } else theater.open(TO.film(b.dataset.play), TO.films);
     });
   }
+
+  /* ------------------------------------------------------------ still viewer: any picture in a stills grid, full size */
+  function viewer() {
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Film stills">
+        <div class="viewer__stage"><img alt=""></div>
+        <span class="viewer__count mono" aria-live="polite"></span>
+        <button class="theater__close" aria-label="Close picture">✕</button>
+        <button class="viewer__nav" data-v="-1" aria-label="Previous picture">←</button>
+        <button class="viewer__nav" data-v="1" aria-label="Next picture">→</button>
+      </div>`);
+    const el = $('#viewer'), img = $('.viewer__stage img', el);
+    let set = [], at = 0, back = null, x0 = null;
+    const show = (i) => {
+      at = (i + set.length) % set.length;
+      const s = $('img', set[at]);
+      img.src = s.currentSrc || s.src; img.alt = s.alt;
+      img.getAnimations?.().forEach((a) => a.cancel());
+      if (!reduced) img.animate?.([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.7,.1,1)' });
+      $('.viewer__count', el).textContent = `${pad(at + 1)} / ${pad(set.length)}`;
+      [1, -1].forEach((d) => { new Image().src = $('img', set[(at + d + set.length) % set.length]).src; }); // neighbours ready
+    };
+    const close = () => { el.classList.remove('is-open'); lenis?.start(); document.body.style.overflow = ''; back?.focus({ preventScroll: true }); };
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-still]');
+      if (!b) return;
+      set = $$('[data-still]', b.parentElement); back = b;
+      el.classList.toggle('is-single', set.length < 2);
+      show(set.indexOf(b));
+      el.classList.add('is-open'); lenis?.stop(); document.body.style.overflow = 'hidden';
+      $('.theater__close', el).focus();
+    });
+    $$('[data-v]', el).forEach((b) => b.addEventListener('click', () => show(at + +b.dataset.v)));
+    $('.theater__close', el).addEventListener('click', close);
+    $('.viewer__stage', el).addEventListener('click', (e) => { if (e.target !== img) close(); });
+    el.addEventListener('touchstart', (e) => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    el.addEventListener('touchend', (e) => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 45) show(at + (d < 0 ? 1 : -1)); });
+    addEventListener('keydown', (e) => {
+      if (!el.classList.contains('is-open')) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowRight') show(at + 1);
+      if (e.key === 'ArrowLeft') show(at - 1);
+    });
+  }
+  /* Tab stays inside whichever window is open (player, stills, bio). */
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const box = $('.theater.is-open, .viewer.is-open, .bio.is-open');
+    if (!box) return;
+    const f = $$('button, a[href], iframe, [tabindex="0"]', box).filter((n) => n.offsetParent !== null);
+    const a = document.activeElement, first = f[0], last = f[f.length - 1];
+    if (!f.length || (box.contains(a) && a !== (e.shiftKey ? first : last))) return;
+    e.preventDefault(); (e.shiftKey ? last : first).focus();
+  });
 
   /* ------------------------------------------------------------ copy email */
   function copyEmail() {
@@ -454,7 +643,7 @@
 
   /* ---------------- HOME */
   function home() {
-    const featured = ['stay-curious', 'tell-ours', 'freedom-before-trial', 'freedom-pack', 'blossoming-beyond-bars'].map(TO.film);
+    const featured = ['immortality', 'stay-curious', 'tell-ours', 'freedom-before-trial', 'freedom-pack', 'blossoming-beyond-bars'].map(TO.film);
     const hero = $('#hero');
     const stage = $('.hero__stage', hero), rail = $('.hero__rail', hero);
     rail.style.setProperty('--n', featured.length);
@@ -532,6 +721,7 @@
     leader(intro);
 
     bands();
+    feature();
     manifesto();
     press();
     if (TO.motion.manifesto) $('.manifesto__media').insertAdjacentHTML('beforeend', `<video src="${TO.motion.manifesto}" autoplay muted loop playsinline></video>`);
@@ -552,6 +742,31 @@
     counters();
     phones();
     studioPan();
+  }
+
+  /* ---------------- The featured film, right under the hero (TO.feature) */
+  function feature() {
+    const sec = $('#feature'), F = TO.feature, f = F && TO.film(F.slug);
+    if (!sec || !f) return;
+    const tag = [f.runtime, f.production.camera && 'Shot on the ' + f.production.camera].filter(Boolean).join(' · ');
+    sec.innerHTML = `
+      <div class="wrap">
+        <div class="kicker mono"><span class="num"><i class="dot rec"></i></span><span>${esc(F.label)}</span><hr><span>${esc(tag)}</span></div>
+        <div class="feature__head">
+          <h2 class="big" data-lines><span class="line-mask"><span>${esc(F.headline[0])}</span></span><span class="line-mask"><span class="serif ember">${esc(F.headline[1])}</span></span></h2>
+          <blockquote class="feature__quote"><p>“${esc(F.quote)}”</p><cite class="mono">${esc(F.quoteBy)}</cite></blockquote>
+        </div>
+        <button class="feature__screen media" data-play="${f.slug}" data-cursor="Play" aria-label="Watch ${esc(f.title)}">
+          <img src="${f.frames[0][0]}" alt="${esc(f.frames[0][1])}" loading="lazy">
+          <span class="press__play" aria-hidden="true"><span class="tri"></span></span>
+        </button>
+        ${framesGrid(f.frames.slice(1, F.frames), f.title)}
+        <div class="feature__foot">
+          <button class="btn btn--ember" data-play="${f.slug}">Watch the film <span class="arrow">→</span></button>
+          <a class="btn btn--ghost" href="film.html?f=${f.slug}">Film page &amp; stills <span class="arrow">→</span></a>
+          ${youtubeLink(f)}
+        </div>
+      </div>`;
   }
 
   /* ---------------- In the news: a broadcast feature (TO.press) */
@@ -641,7 +856,7 @@
     const sec = $('#reel');
     if (!sec) return;
     const strip = $('.strip', sec);
-    strip.innerHTML = TO.films.map((f, i) => `<button class="frame" data-play="${f.slug}" data-cursor="Play" aria-label="Play ${esc(f.title)}"><img src="${f.poster}" alt="" loading="lazy"><span class="frame__no">${pad(i + 1)}A ▸ KODAK 5219</span><span class="frame__cap"><b>${esc(f.short || f.title)}</b><span class="mono">${f.year}</span></span></button>`).join('');
+    strip.innerHTML = TO.films.map((f, i) => `<button class="frame" data-play="${f.slug}" data-cursor="Play" aria-label="Play ${esc(f.title)}"><img src="${f.poster}" alt="" loading="lazy"><span class="frame__no">${pad(i + 1)}A ▸ ${esc((f.production.camera || 'Kodak 5219').toUpperCase())}</span><span class="frame__cap"><b>${esc(f.short || f.title)}</b><span class="mono">${f.year}</span></span></button>`).join('');
     const tc = $('.reel__tc', sec), bar = $('.reel__progress i', sec), cnt = $('[data-count]', sec);
     const frames = $$('.frame', strip);
     const setP = (p) => {
@@ -816,6 +1031,7 @@
     $('#filters').innerHTML = Object.keys(groups).map((k) => `<button data-g="${k}" aria-pressed="${k === 'all'}">${labels[k]}<sup>${TO.films.filter(groups[k]).length}</sup></button>`).join('');
     grid.innerHTML = TO.films.map((f, i) => card(f, '', i)).join('');
     rows.innerHTML = TO.films.map((f, i) => `<a class="row" href="film.html?f=${f.slug}" data-film="${f.slug}" data-img="${f.poster}"><span class="mono">${pad(i + 1)}</span><b>${esc(f.title)}</b><span class="mono hide-sm">${esc(f.format)}</span><span class="mono hide-sm">${esc(f.production.client || f.production.location || '—')}</span><span class="mono">${f.year}</span></a>`).join('');
+    $('#count').textContent = pad(TO.films.length);
     previews(grid);
     floatImage($$('.row', rows), (el) => el.dataset.img);
     const apply = (g) => {
@@ -841,10 +1057,10 @@
     const f = TO.film(slug) || TO.films[0];
     document.title = `${f.title} — Tell Ours Studio`;
     const next = TO.films[(f.index + 1) % TO.films.length];
-    const meta = { Format: f.format, Year: f.year, Runtime: f.runtime, Client: f.production.client, Location: f.production.location };
+    const meta = { Format: f.format, Year: f.year, Runtime: f.runtime, Client: f.production.client, Location: f.production.location, Camera: f.production.camera };
     $('#main').innerHTML = `
       <section class="fhero" id="fhero">
-        <div class="media"><img src="${f.poster}" alt="Still from ${esc(f.title)}" fetchpriority="high"><div class="vframe vframe--cover"></div></div>
+        <div class="media"><img src="${f.youtube && f.loop ? f.loop + '-0.jpg' : f.poster}" alt="Still from ${esc(f.title)}" fetchpriority="high"><div class="vframe vframe--cover"></div></div>
         <div class="fhero__shade"></div>
         <div class="hero__top mono"><span><a href="work.html" class="tlink">← All films</a></span><span>${pad(f.index + 1)} / ${pad(TO.films.length)}</span></div>
         <div class="fhero__body">
@@ -862,23 +1078,26 @@
         </div>
       </div></section>
       <section class="sec" style="padding-top:clamp(64px,8vw,120px)"><div class="wrap">
-        <div class="kicker mono"><span class="num">03</span><span>The film</span><hr><span>Sound on</span></div>
+        <div class="kicker mono"><span class="num">03</span><span>The film</span><hr>${f.youtube ? youtubeLink(f) : '<span>Sound on</span>'}</div>
         <div class="fplayer" id="fplayer" style="--ar:${f.aspect || '16 / 9'}" data-clip>
           <img src="${f.stills[1] && !/\.svg$/.test(f.stills[1]) ? f.stills[1] : f.poster}" alt="">
           <button class="play-orb" data-cursor="Play" aria-label="Play ${esc(f.title)} here"><span class="tri"></span></button>
         </div>
-        ${f.stills.filter((s) => !/\.svg$/.test(s)).length > 1 ? `
+        ${f.frames ? `
+        <div class="kicker mono" style="margin-top:96px"><span class="num">04</span><span>Selected frames</span><hr><span>${pad(f.frames.length)} stills</span></div>
+        ${framesGrid(f.frames, f.title)}` : f.stills.filter((s) => !/\.svg$/.test(s)).length > 1 ? `
         <div class="kicker mono" style="margin-top:96px"><span class="num">04</span><span>Selected frames</span><hr></div>
-        <div class="stills">${f.stills.filter((s) => !/\.svg$/.test(s)).map((s) => `<div class="media" data-clip><img src="${s}" alt="Frame from ${esc(f.title)}" loading="lazy"></div>`).join('')}</div>` : ''}
+        <div class="stills">${f.stills.filter((s) => !/\.svg$/.test(s)).map((s) => still(s, 'Frame from ' + f.title)).join('')}</div>` : ''}
       </div></section>
       <a class="next" href="film.html?f=${next.slug}" data-cursor="Next">
         <div class="media"><img src="${next.poster}" alt="" loading="lazy"></div>
         <div class="next__body"><span class="mono">Next film · ${pad(next.index + 1)}</span><span class="big" style="margin-top:16px">${esc(next.short || next.title)}</span><span class="tlink" style="margin-top:24px">Keep watching <span class="arrow">→</span></span></div>
       </a>`;
-    Vimeo.mountBg($('#fhero .vframe'), f.vimeo, ratioOf(f));
+    if (f.vimeo) Vimeo.mountBg($('#fhero .vframe'), f.vimeo, ratioOf(f));
+    else Bg.mount($('#fhero .vframe'), f);
     $('#fplayer .play-orb').addEventListener('click', () => {
-      $('#fplayer').innerHTML = `<iframe src="${Vimeo.src(f.vimeo, { autoplay: true })}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(f.title)}"></iframe>`;
-      const bg = $('#fhero .vframe'); bg._player && bg._player.pause().catch(() => {});
+      mountPlayer($('#fplayer'), f);
+      const bg = $('#fhero .vframe'); bg._player && bg._player.pause().catch(() => {}); Loop.pause(bg);
     });
     const t = $('[data-split]');
     if (hasGsap) gsap.from(splitChars(t), { yPercent: 100, opacity: 0, stagger: 0.025, duration: 1.1, ease: 'expo.out', delay: 0.2 });
@@ -944,6 +1163,7 @@
   cursor();
   smooth();
   theaterBind();
+  viewer();
   ({ home, work, film, about, academy, contact, services: caps }[page] || (() => {}))();
   if (page !== 'home') { bands(); manifesto(); }
   reveals();
