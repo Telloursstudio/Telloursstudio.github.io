@@ -3,6 +3,7 @@
 
 const IMG = 'assets/img/';
 const P = 'assets/posters/';
+const IM = 'assets/immortality/';
 
 window.TO = {
   studio: {
@@ -49,7 +50,44 @@ window.TO = {
     'Rhode Island Freedom Collective', 'The Black Institute',
   ],
 
+  // The film featured right under the hero on the home page. frames = how many of its frames to show.
+  feature: {
+    slug: 'immortality', label: 'New film', frames: 6,
+    headline: ['I believe in', 'immortality.'],
+    quote: 'I want to be remembered even when my bones are dusted away and I’m gone.',
+    quoteBy: 'Rex Presidential',
+  },
+
   films: [
+    // Added Dec 27 2026. file: our own copy, played in the site's player (tools/publish-film.py);
+    // youtube: the public upload, linked beside it and used if our copy can't play.
+    // chapters = [second, name]. frames = [image, description].
+    {
+      slug: 'immortality', title: 'Immortality', year: '2026', category: 'Documentary',
+      file: 'immortality', youtube: 'XS40vYiTCBs', runtime: '9:49',
+      chapters: [[0, '4 A.M.'], [52, 'I believe in immortality'], [65, 'Jersey City'], [97, 'Four and a half years'], [138, 'What he found in the gym'], [176, 'Newark'], [221, 'On the ropes'], [256, 'He got up'], [310, 'Handle what’s in front of you'], [361, 'Passing it on'], [423, 'WE BACC'], [547, 'The final combination'], [566, 'Credits']],
+      synopsis: "Rex Presidential, a fighter from Jersey City, wants his name to outlive him. At 17 going on 18, he started four and a half years in prison. When he came home, he walked into a boxing gym and found structure, discipline, and purpose. Now he’s up at 4 a.m. to train. Immortality is about what a fighter leaves behind: for his mother, his kids, his community, and the next two kids sitting in a boxing gym arguing about their favorite boxer.",
+      credits: [['Director', 'Alpha Jalloh'], ['Executive Producer', 'Chloe Williams'], ['Executive Producer', 'Rex Presidential'], ['Production Assistant', 'Gary “Fox” Hassel'], ['Music', '“WE BACC” by 808 BEEZY'], ['Production', 'Tell Ours Studio']],
+      production: { location: 'Jersey City & Newark, NJ', format: 'Documentary', camera: 'Sony FX5' },
+      stills: [IM + 'title-opening.jpg', IM + 'portrait-blue.jpg'],
+      frames: [
+        [IM + 'title-opening.jpg', 'The opening title: IMMORTALITY across Rex, facing the camera against red'],
+        [IM + 'title-ending.jpg', 'The ending title: IMMORTALITY across Rex’s back'],
+        [IM + 'portrait-blue.jpg', 'Rex against a blue wall, looking off camera'],
+        [IM + 'names-wall.jpg', 'Rex seated in the gym under a wall of painted names'],
+        [IM + 'arms-wide.jpg', 'Rex in black and white with both arms raised wide'],
+        [IM + 'street-shadow-boxing.jpg', 'Rex shadow boxing on the street in a white sweatsuit'],
+        [IM + 'red-wall-punch.jpg', 'Rex throwing a punch in red gloves against a red wall'],
+        [IM + 'studio-guard.jpg', 'Rex holding his guard up in black gloves'],
+        [IM + 'sparring-jab.jpg', 'Rex landing a jab in sparring'],
+        [IM + 'hand-wraps.jpg', 'Rex looking down in the gym between rounds'],
+        [IM + 'ring-wide.jpg', 'The whole gym in and around the ring'],
+        [IM + 'studio-jab.jpg', 'Rex throwing a jab in the studio, his shadow on the wall'],
+        [IM + 'mirror-roar.jpg', 'Rex shouting at himself in the gym mirror'],
+        [IM + 'street-run.jpg', 'Rex running down the street with his hood up'],
+        [IM + 'flex-on-stool.jpg', 'Rex flexing on a stool in the studio'],
+      ],
+    },
     // Added Nov 8 2026 from the Vimeo library. Write-ups and credits from Alpha, Nov 8.
     {
       slug: 'stay-curious', title: 'Stay Curious', year: '2026', category: 'Documentary',
@@ -230,7 +268,9 @@ window.TO = {
 TO.mediaBase = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
   ? '_media/loops/'                                   // local preview: python3 -m http.server
   : 'https://media.telloursstudio.com/loops/v1/';    // Cloudflare Worker "telloursstudio-media" (_media/)
+TO.filmBase = 'https://media.telloursstudio.com/films/v1/'; // full films, same Worker
 TO.loops = {
+  'immortality': 2160,
   'stay-curious': 2160, 'tell-ours': 1080, 'freedom-before-trial': 2160, 'freedom-pack': 2160,
   'where-does-yale-end': 2160, 'inside-coastal': 2160, 'still-worth-reading': 2160, 'greys-anatomy': 2160,
   'citywide-youth-coalition-50': 2160, 'blossoming-beyond-bars': 2160, 'the-city-is-watching': 1080,
