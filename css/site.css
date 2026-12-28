@@ -215,7 +215,9 @@ a:hover .arrow, button:hover .arrow { transform: translateX(5px); }
 .hero__now .mono { color: var(--ember); display: flex; gap: 10px; align-items: center; }
 .hero__title { font-family: var(--f-serif); font-weight: 400; font-style: italic; font-size: clamp(40px, 6.4vw, 104px); line-height: .95; margin: 10px 0 10px; letter-spacing: -0.02em; max-width: 14ch; }
 .hero__title .ch { display: inline-block; }
-.hero__meta { color: rgba(239,235,227,.75); display: flex; gap: 14px; align-items: center; }
+.hero__meta { color: rgba(239,235,227,.75); display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.hero__watch { color: var(--bone); font: inherit; letter-spacing: inherit; text-transform: inherit; padding: 6px 0; border-bottom: 1px solid currentColor; transition: color .2s; }
+.hero__watch:hover { color: var(--ember); }
 .play-orb {
   position: relative; width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center;
   background: var(--ember); color: var(--ink);
@@ -291,6 +293,7 @@ a:hover .arrow, button:hover .arrow { transform: translateX(5px); }
 
 /* --------------------------------------------------------------- SELECTED WORK (bento) */
 .work-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px; margin-bottom: clamp(36px, 5vw, 72px); }
+@media (max-width: 700px) { .work-head { grid-template-columns: 1fr; } .work-head .btn { justify-self: start; } }
 .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(10px, 1.2vw, 18px); }
 .card { position: relative; display: block; border-radius: 6px; overflow: hidden; background: var(--ink-2); isolation: isolate; }
 .card .media { position: absolute; inset: 0; }
@@ -715,6 +718,7 @@ html { overflow-x: clip; }
 .frames > .media { grid-column: span 2; aspect-ratio: 16 / 9; border-radius: 4px; }
 .frames > .media:nth-child(5n+1), .frames > .media:nth-child(5n+2) { grid-column: span 3; }
 .feature { padding-top: clamp(104px, 11vw, 176px); }
+.feature + .sec { padding-top: 0; } /* the other films follow straight on */
 .feature__head { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); align-items: end; margin-bottom: clamp(36px, 5vw, 72px); }
 .feature__quote { margin: 0; padding-left: 20px; border-left: 2px solid var(--ember); }
 .feature__quote p { margin: 0 0 12px; font-family: var(--f-serif); font-style: italic; font-size: clamp(24px, 2.2vw, 36px); line-height: 1.15; }
@@ -789,3 +793,19 @@ html { overflow-x: clip; }
   .viewer__nav[data-v="-1"] { left: calc(50% - 62px); }
   .viewer__nav[data-v="1"] { right: calc(50% - 62px); }
 }
+
+/* ===================================================== THE REEL in the player (TO.reel) */
+.tp__film { position: absolute; left: clamp(14px, 2.6cqw, 34px); top: clamp(12px, 2.4cqw, 30px); display: flex; flex-direction: column; gap: 6px; opacity: 0; pointer-events: none; text-shadow: 0 1px 18px rgba(0,0,0,.7); }
+.tp__film b { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 4cqw, 52px); line-height: .92; }
+.tp__film i { font-style: normal; font-size: 12px; }
+.tp__film.is-on { animation: tp-film 5s var(--ease) both; }
+@keyframes tp-film { 0% { opacity: 0; transform: translateY(10px); } 10%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { @keyframes tp-film { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
+.theater__on { display: flex; flex-direction: column; gap: 18px; }
+.theater__on p { margin: 0; color: rgba(239,235,227,.8); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.theater__list { list-style: none; margin: 0; padding: 0; }
+.theater__list button { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: baseline; width: 100%; padding: 11px 0; text-align: left; border-bottom: 1px solid var(--line); transition: color .2s; }
+.theater__list b { font-weight: 500; font-size: 15px; }
+.theater__list .mono { font-size: 11px; color: var(--ash); }
+.theater__list button:hover, .theater__list [aria-current] { color: var(--ember); }
+.theater__list [aria-current] .mono { color: var(--ember); }

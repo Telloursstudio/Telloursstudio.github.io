@@ -32,6 +32,15 @@ home page hero.
    (Cloudflare takes files up to 25 MiB; `_media/worker.js` joins the parts back into one film). The export is only read, never changed.
 2. Deploy the media Worker (command under *Motion layer*).
 
+### The reel (the play button on the home page)
+Play starts one reel of excerpts with sound: Immortality first, then the other films. The panel beside it
+names each film as it comes up and links to the full film. If the reel can't load, the first film plays instead.
+
+1. Edit `tools/reel.json`: the films in order, with in/out points on whole sentences. Give every new cut a new `slug`
+   (`reel-2`, …), because the files are cached for a year.
+2. `python3 tools/build-reel.py`, then `python3 tools/publish-film.py <slug>`, then deploy the media Worker.
+3. Put the slug and the printed chapter list in `TO.reel` in `js/data.js`.
+
 ## Preview locally
 ```bash
 python3 -m http.server 4173

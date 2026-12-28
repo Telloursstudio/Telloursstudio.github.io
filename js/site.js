@@ -164,14 +164,15 @@
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICON[n]}</svg>`;
-  function mountPlayer(box, it) {
-    if (!it.file) { box.innerHTML = playerFrame(it); return; }
+  function mountPlayer(box, it, onChapter) { // onChapter(index): called when playback enters a chapter
+    if (!it.file) { box.innerHTML = playerFrame(it); return null; }
     const ch = it.chapters || [];
     const wide = Math.max(screen.width, screen.height) * dpr;
     let tier = saver || wide < 1700 ? 720 : 1080;
     box.innerHTML = `
       <div class="tp is-loading" role="group" aria-label="${esc(it.title)}, film player">
         <video playsinline preload="auto" poster="${it.poster}"></video>
+        ${it.reel ? '<span class="tp__film" aria-hidden="true"></span>' : ''}
         <button class="tp__big" aria-label="Play"><span class="tri"></span></button>
         <div class="tp__bar">
           <div class="tp__scrub" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuenow="0" aria-valuetext="0:00">
@@ -213,9 +214,16 @@
       scrub.setAttribute('aria-valuenow', Math.round(t));
       const c = ch.length ? chapterAt(t) : null;
       scrub.setAttribute('aria-valuetext', clock(t) + (c ? ', ' + c[1] : ''));
-      if (c && c !== shown) { shown = c; $('.tp__now', el).textContent = c[1]; }
+      if (c && c !== shown) {
+        shown = c;
+        $('.tp__now', el).textContent = c[1];
+        const lab = $('.tp__film', el); // the reel names each film as it comes up, full screen too
+        if (lab) { lab.innerHTML = `<b>${esc(c[1])}</b><i class="mono">${pad(ch.indexOf(c) + 1)} / ${pad(ch.length)}</i>`; lab.classList.remove('is-on'); void lab.offsetWidth; lab.classList.add('is-on'); }
+        onChapter && onChapter(ch.indexOf(c));
+      }
     }
     function fallback() { // our copy failed: hand over to the public upload
+      if (it.onFail) { it.onFail(); return; }
       if (!it.youtube && !it.vimeo) return;
       box.innerHTML = playerFrame(it);
     }
@@ -275,6 +283,7 @@
     setTier(tier);
     v.src = url(tier);
     v.play().catch(() => el.classList.remove('is-loading')); // blocked autoplay: the big play button is there
+    return { chapter(i) { seek(ch[i][0] + 0.02); v.play().catch(() => {}); } };
   }
   const stopPlayer = (box) => { const v = $('.tp video', box); if (v) v.pause(); };
 
@@ -469,7 +478,7 @@
     open(item, list) {
       tList = list || [item];
       tIndex = Math.max(0, tList.indexOf(item));
-      lastFocus = document.activeElement;
+      if (!$('#theater').classList.contains('is-open')) lastFocus = document.activeElement;
       this.render();
       $('#theater').classList.add('is-open');
       lenis?.stop();
@@ -483,6 +492,8 @@
       const pl = $('.theater__player', th);
       pl.style.aspectRatio = it.aspect || '16 / 9';
       pl.style.maxWidth = it.vertical ? 'calc((100svh - 140px) * 9 / 16)' : '';
+      stopPlayer(pl);
+      if (it.reel) { this.renderReel(th, pl, it); return; }
       mountPlayer(pl, it);
       $('[data-t-slate]', th).textContent = `${pad(tIndex + 1)} / ${pad(tList.length)} · Now screening`;
       const credits = (it.credits || []).map(([r, n]) => `<dt>${esc(r)}</dt><dd>${esc(n)}</dd>`).join('');
@@ -495,6 +506,36 @@
         ${prod || credits ? `<dl>${prod}${credits}</dl>` : ''}
         ${tList.length > 1 ? `<div class="theater__nav"><button data-t="-1">← Previous</button><button data-t="1">Next →</button></div>` : ''}`;
       $$('[data-t]', th).forEach((b) => b.addEventListener('click', () => { tIndex = (tIndex + +b.dataset.t + tList.length) % tList.length; this.render(); }));
+    },
+    /* The reel (TO.reel): one film made of excerpts. The panel follows along: what's on now, and what's in it. */
+    openReel() {
+      const R = TO.reel, films = R.chapters.map(([, slug]) => TO.film(slug));
+      this.open({
+        reel: true, title: 'The Tell Ours reel', file: R.file, films, poster: films[0].poster,
+        chapters: R.chapters.map(([t], i) => [t, films[i].title]),
+        onFail: () => this.open(films[0], TO.films), // our copy can't play: show the first film instead
+      });
+    },
+    renderReel(th, pl, it) {
+      const side = $('.theater__side', th), n = it.films.length;
+      side.innerHTML = `
+        <div class="theater__on"></div>
+        <ol class="theater__list" aria-label="Films in the reel">${it.films.map((f, i) => `<li><button data-i="${i}"><span class="mono">${pad(i + 1)}</span><b>${esc(f.title)}</b><span class="mono">${clock(it.chapters[i][0])}</span></button></li>`).join('')}</ol>
+        <a class="tlink" href="work.html" style="align-self:flex-start">All ${TO.films.length} films <span class="arrow">→</span></a>`;
+      const now = (i) => {
+        const f = it.films[i];
+        $('[data-t-slate]', th).textContent = `The reel · ${pad(i + 1)} / ${pad(n)}`;
+        $('.theater__glow', th).style.backgroundImage = `url(${f.poster})`;
+        $('.theater__on', side).innerHTML = `
+          <span class="chip chip--ember">Now playing · ${esc(f.format)}</span>
+          <h2>${esc(f.title)}</h2>
+          <p>${esc(f.synopsis || '')}</p>
+          <div class="theater__links"><button class="tlink" data-play="${f.slug}">Watch the full film <span class="arrow">→</span></button><a class="tlink" href="film.html?f=${f.slug}">Film page <span class="arrow">→</span></a></div>`;
+        $$('.theater__list button', side).forEach((b, k) => (k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      };
+      now(0);
+      const player = mountPlayer(pl, it, now);
+      $('.theater__list', side).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) player.chapter(+b.dataset.i); });
     },
     close() {
       const th = $('#theater');
@@ -522,7 +563,8 @@
       if (b.dataset.play === 'bts') {
         const list = TO.bts.map((c) => ({ title: c.caption.replace(/\.$/, ''), vimeo: { id: c.id }, poster: c.poster, aspect: '9 / 16', vertical: true, format: 'Behind the scenes' }));
         theater.open(list[+b.dataset.i], list);
-      } else theater.open(TO.film(b.dataset.play), TO.films);
+      } else if (b.dataset.play === 'reel') theater.openReel();
+      else theater.open(TO.film(b.dataset.play), TO.films);
     });
   }
 
@@ -650,7 +692,7 @@
     stage.innerHTML = featured.map((f, i) => `<div class="hero__slide${i === 0 ? ' is-active' : ''}${f.loop ? ' has-loop' : ''}"><img src="${f.loop ? f.loop + '-0.jpg' : f.poster}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}><div class="vframe vframe--cover"></div></div>`).join('');
     if (TO.motion.heroOverlay) stage.insertAdjacentHTML('beforeend', `<video class="hero__overlay-motion" src="${TO.motion.heroOverlay}" autoplay muted loop playsinline></video>`);
     rail.innerHTML = featured.map((f, i) => `<button class="hero__pick${i === 0 ? ' is-active' : ''}" data-i="${i}" aria-label="Show ${esc(f.title)}"><span class="bar"><i></i></span><span class="mono"><b>${pad(i + 1)}</b><span>${esc(f.short || f.title)}</span></span></button>`).join('');
-    const titleEl = $('.hero__title', hero), metaEl = $('.hero__meta', hero), nowEl = $('[data-now]', hero), orb = $('.play-orb', hero);
+    const titleEl = $('.hero__title', hero), metaEl = $('.hero__meta', hero), nowEl = $('[data-now]', hero); // the orb always plays the reel (TO.reel)
     const slides = $$('.hero__slide', stage), picks = $$('.hero__pick', rail);
     let cur = 0, timer = null, inView = true;
     const DUR = 9;
@@ -667,11 +709,7 @@
       if (!reduced) Bg.mount($('.vframe', slides[cur]), f, { quality: '1080p' });
       titleEl.textContent = f.title;
       nowEl.textContent = pad(cur + 1);
-      metaEl.innerHTML = `<span>${esc(f.format)}</span><span>—</span><span>${f.year}</span>${f.runtime ? `<span>—</span><span>${f.runtime}</span>` : ''}`;
-      orb.dataset.play = f.slug;
-      orb.setAttribute('aria-label', `Watch ${f.title}`);
-      orb.classList.toggle('is-off', !!f.comingSoon);
-      orb.tabIndex = f.comingSoon ? -1 : 0;
+      metaEl.innerHTML = `<span>${esc(f.format)}</span><span>—</span><span>${f.year}</span>${f.runtime ? `<span>—</span><span>${f.runtime}</span>` : ''}${f.comingSoon ? '' : `<button class="hero__watch" data-play="${f.slug}" aria-label="Watch ${esc(f.title)}">Watch this film →</button>`}`;
       if (hasGsap) {
         const chs = splitChars(titleEl);
         gsap.fromTo(chs, { yPercent: 110, rotate: 8, opacity: 0 }, { yPercent: 0, rotate: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.022 });
@@ -756,13 +794,14 @@
           <h2 class="big" data-lines><span class="line-mask"><span>${esc(F.headline[0])}</span></span><span class="line-mask"><span class="serif ember">${esc(F.headline[1])}</span></span></h2>
           <blockquote class="feature__quote"><p>“${esc(F.quote)}”</p><cite class="mono">${esc(F.quoteBy)}</cite></blockquote>
         </div>
-        <button class="feature__screen media" data-play="${f.slug}" data-cursor="Play" aria-label="Watch ${esc(f.title)}">
+        <button class="feature__screen media" data-play="reel" data-cursor="Play" aria-label="Play the reel, starting with ${esc(f.title)}">
           <img src="${f.frames[0][0]}" alt="${esc(f.frames[0][1])}" loading="lazy">
           <span class="press__play" aria-hidden="true"><span class="tri"></span></span>
         </button>
         ${framesGrid(f.frames.slice(1, F.frames), f.title)}
         <div class="feature__foot">
-          <button class="btn btn--ember" data-play="${f.slug}">Watch the film <span class="arrow">→</span></button>
+          <button class="btn btn--ember" data-play="reel">Play the reel <span class="arrow">→</span></button>
+          <button class="btn btn--ghost" data-play="${f.slug}">Watch the full film <span class="arrow">→</span></button>
           <a class="btn btn--ghost" href="film.html?f=${f.slug}">Film page &amp; stills <span class="arrow">→</span></a>
           ${youtubeLink(f)}
         </div>

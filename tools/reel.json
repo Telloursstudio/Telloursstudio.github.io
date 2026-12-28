@@ -1,0 +1,15 @@
+{
+ "_about": "The reel behind the play button on the home page: excerpts from the films, with sound, in order. in/out = seconds in the master, cut on whole sentences. show = seconds of black before the picture (when the voice starts just before the cut). end = length of the fade to black. gain = dB, so the films sit at one loudness (about -18.5 LUFS); the mixes are not touched. Masters = tools/loops.json sources, vimeo:<name> = _footage/vimeo/<name>.mp4. Files are cached for a year, so give every new cut a new slug (reel-2, ...). Build: python3 tools/build-reel.py",
+ "slug": "reel-1",
+ "gap": 0.3,
+ "clips": [
+  {"film": "immortality", "src": "_media/films/immortality-1080.mp4", "in": 9.36, "out": 64.75, "end": 0.7, "gain": -0.3},
+  {"film": "where-does-yale-end", "src": "vimeo:where-does-yale-end", "in": 1.5, "out": 38.7, "end": 0.6, "gain": -1.0},
+  {"film": "hawa-tariq", "src": "hawa-tariq", "in": 138.35, "out": 166.98, "show": 0.66, "end": 0.15, "gain": -4.5},
+  {"film": "freedom-before-trial", "src": "vimeo:pretrial", "in": 232.3, "out": 255.79, "end": 0.3, "gain": -3.9},
+  {"film": "greys-anatomy", "src": "vimeo:greys-anatomy", "in": 9.55, "out": 45.25, "end": 0.5, "gain": -2.4},
+  {"film": "freedom-pack", "src": "vimeo:freedom-pack", "in": 232.2, "out": 249.9, "show": 0.3, "end": 0.7, "gain": 6.1},
+  {"film": "still-worth-reading", "src": "vimeo:still-worth-reading", "in": 77.0, "out": 100.3, "show": 0.1, "end": 0.6, "gain": -5.3},
+  {"film": "tell-ours", "src": "vimeo:tell-ours", "in": 154.95, "out": 183.6, "show": 0.14, "end": 0.3, "gain": 0.2}
+ ]
+}

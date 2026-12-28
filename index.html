@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://player.vimeo.com">
   <link rel="preconnect" href="https://i.vimeocdn.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/site.css?v=reel-1">
   <link rel="preload" as="image" href="assets/loops/immortality-0.jpg" fetchpriority="high">
 </head>
 <body data-page="home">
@@ -42,8 +42,8 @@
         <h2 class="hero__title">Immortality</h2>
         <p class="hero__meta mono"></p>
       </div>
-      <button class="play-orb" data-play="immortality" data-cursor="Play" aria-label="Watch film">
-        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="c1" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs><text><textPath href="#c1">Watch the film · Sound on · Watch the film · Sound on ·</textPath></text></svg>
+      <button class="play-orb" data-play="reel" data-cursor="Play" aria-label="Play the reel, starting with Immortality">
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="c1" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs><text><textPath href="#c1">Play the reel · Sound on · Play the reel · Sound on ·</textPath></text></svg>
         <span class="tri"></span>
       </button>
     </div>
@@ -58,10 +58,22 @@
   <!-- ======================= featured film (content: TO.feature in js/data.js) -->
   <section class="sec feature" id="feature" aria-label="New film: Immortality"></section>
 
+  <!-- ======================= selected work -->
+  <section class="sec" id="selected-work">
+    <div class="wrap">
+      <div class="kicker mono"><span class="num">01</span><span>Selected work</span><hr><span>Recent films</span></div>
+      <div class="work-head">
+        <h2 class="big" data-lines><span class="line-mask"><span>A point of view.</span></span><span class="line-mask"><span class="serif ember">In every frame.</span></span></h2>
+        <a class="btn btn--ghost" href="work.html">The full archive <span class="arrow">→</span></a>
+      </div>
+      <div class="bento" id="bento"></div>
+    </div>
+  </section>
+
   <!-- ======================= manifesto -->
   <section class="sec sec--bone" style="padding-top:clamp(140px,16vw,240px)">
     <div class="wrap">
-      <div class="kicker mono"><span class="num">01</span><span>The point of view</span><hr><span>From the inside of the story</span></div>
+      <div class="kicker mono"><span class="num">02</span><span>The point of view</span><hr><span>From the inside of the story</span></div>
       <div class="manifesto">
         <div class="manifesto__media media" data-clip>
           <img src="assets/img/49b5ec0b-wtow-impact.jpg" alt="Tell Ours filmmakers at work on location" loading="lazy">
@@ -80,18 +92,6 @@
 
   <!-- ======================= in the news (content: TO.press in js/data.js) -->
   <section class="press" id="press" aria-label="In the news: WTNH News 8"></section>
-
-  <!-- ======================= selected work -->
-  <section class="sec" id="selected-work">
-    <div class="wrap">
-      <div class="kicker mono"><span class="num">02</span><span>Selected work</span><hr><span>Recent films</span></div>
-      <div class="work-head">
-        <h2 class="big" data-lines><span class="line-mask"><span>A point of view.</span></span><span class="line-mask"><span class="serif ember">In every frame.</span></span></h2>
-        <a class="btn btn--ghost" href="work.html">The full archive <span class="arrow">→</span></a>
-      </div>
-      <div class="bento" id="bento"></div>
-    </div>
-  </section>
 
   <!-- ======================= the reel -->
   <section class="reel" id="reel" aria-label="The reel — every film">
@@ -202,7 +202,7 @@
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="vendor/vimeo-player.min.js"></script>
-<script src="js/data.js"></script>
-<script src="js/site.js"></script>
+<script src="js/data.js?v=reel-1"></script>
+<script src="js/site.js?v=reel-1"></script>
 </body>
 </html>

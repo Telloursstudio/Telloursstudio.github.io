@@ -50,6 +50,13 @@ window.TO = {
     'Rhode Island Freedom Collective', 'The Black Institute',
   ],
 
+  // The play button on the home page: one reel of excerpts, starting with the newest film, then the others.
+  // file = tools/reel.json's slug; chapters = [where it starts in the reel, film]. Printed by tools/build-reel.py.
+  reel: {
+    file: 'reel-1',
+    chapters: [[0, 'immortality'], [55.68, 'where-does-yale-end'], [93.22, 'hawa-tariq'], [122.16, 'freedom-before-trial'], [145.98, 'greys-anatomy'], [182.02, 'freedom-pack'], [200.03, 'still-worth-reading'], [223.64, 'tell-ours']],
+  },
+
   // The film featured right under the hero on the home page. frames = how many of its frames to show.
   feature: {
     slug: 'immortality', label: 'New film', frames: 6,
