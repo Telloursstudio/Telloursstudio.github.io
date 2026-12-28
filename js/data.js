@@ -72,7 +72,7 @@ window.TO = {
       stills: [IM + 'title-opening.jpg', IM + 'portrait-blue.jpg'],
       frames: [
         [IM + 'title-opening.jpg', 'The opening title: IMMORTALITY across Rex, facing the camera against red'],
-        [IM + 'title-ending.jpg', 'The ending title: IMMORTALITY across Rex’s back'],
+        [IM + 'back-studio.jpg', 'Rex’s back in the studio, lit against black'],
         [IM + 'portrait-blue.jpg', 'Rex against a blue wall, looking off camera'],
         [IM + 'names-wall.jpg', 'Rex seated in the gym under a wall of painted names'],
         [IM + 'arms-wide.jpg', 'Rex in black and white with both arms raised wide'],
